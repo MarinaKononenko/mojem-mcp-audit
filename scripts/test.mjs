@@ -15,7 +15,7 @@ async function call(name,args,fail=false){
 }
 assert.equal((await rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'demo',version:'1'}})).protocolVersion,'2025-06-18');
 const tools=(await rpc('tools/list')).tools;
-assert.equal(tools.length,7);
+assert.equal(tools.length,9);
 const [p]=await call('products_search',{query:'силиконовые браслеты'});
 assert.equal(p.id,'0001');
 assert.deepEqual(await call('products_search',{query:'xyzxyz'}),[]);
@@ -28,4 +28,12 @@ assert.equal((await quote(99)).meetsMinimum,false);
 assert.equal((await quote(500,['print'])).total,55000);
 assert.equal((await quote(500,['two'])).total,60000);
 assert.match((await call('order_request_create',{},true)).error,/отключена/);
+const compare=references=>call('compare_models',{references,quantity:100});
+assert.equal((await compare(['0001','0423'])).models.length,2);
+assert((await compare(['0001','0001'])).error);
+const sets=(budget,per_person)=>call('gift_sets',{quantity:100,budget,per_person});
+const a=await sets(300,true);
+assert(a.offers.length && a.offers.every(o=>o.total<=30000));
+assert.deepEqual(a.offers,(await sets(30000,false)).offers);
+assert.equal((await sets(20,true)).offers.length,0);
 console.log('OK',id,'local requests');

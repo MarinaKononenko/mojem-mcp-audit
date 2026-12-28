@@ -1,3 +1,4 @@
+import { comparison,gifts } from "@/lib/advisor";
 import {
   calculateQuote,
   findCatalogProductByReference,
@@ -17,6 +18,16 @@ type JsonRpcId = string | number | null;
 type JsonRecord = Record<string, unknown>;
 
 const tools = [
+  {
+    name:"mojem_compare_models",description:"Сравнить 2–5 конкретных моделей на одинаковый тираж. По умолчанию базовая комплектация.",
+    inputSchema:{type:"object",properties:{references:{type:"array",minItems:2,maxItems:5,items:{type:"string"}},quantity:{type:"integer",minimum:1},logo:{type:"boolean"}},required:["references","quantity"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false}
+  },
+  {
+    name:"mojem_gift_sets",description:"Подобрать наборы из 2–3 товаров. Бюджет в рублях на всех или на человека. По умолчанию с логотипом.",
+    inputSchema:{type:"object",properties:{quantity:{type:"integer",minimum:1},budget:{type:"integer",minimum:1},per_person:{type:"boolean"},logo:{type:"boolean"},size:{type:"integer",minimum:2,maximum:3}},required:["quantity","budget","per_person"],additionalProperties:false},
+    annotations:{readOnlyHint:true,destructiveHint:false}
+  },
   {
     name: "mojem_products_search",
     title: "Поиск товаров Mojem",
@@ -183,6 +194,11 @@ function optionalStringArray(args: JsonRecord, key: string, max: number) {
 
 async function executeTool(name: string, args: JsonRecord, request: Request) {
   switch (name) {
+    case "mojem_compare_models":
+      return toolResult(await comparison(optionalStringArray(args,"references",5)??[],requiredInteger(args,"quantity",1000000),args.logo===true));
+    case "mojem_gift_sets":
+      if(typeof args.per_person!=="boolean") throw Error("Уточните бюджет на человека или на всех.");
+      return toolResult(await gifts(requiredInteger(args,"quantity",1000000),requiredInteger(args,"budget",1000000000),args.per_person,args.logo!==false,optionalInteger(args,"size",2,3)));
     case "mojem_products_search": {
       const query = requiredString(args, "query");
       if (query.length < 2 || query.length > 160) throw new Error("Параметр query должен содержать от 2 до 160 символов.");
